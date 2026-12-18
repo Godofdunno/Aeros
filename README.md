@@ -2,7 +2,7 @@
 
 A lightweight, single-page weather and air-quality dashboard. Search for a city or use your current location to see current conditions, an hourly forecast, a five-day forecast, and US AQI with pollutant readings.
 
-![Aeros dashboard](screenshots/image.png)
+![Aeros dashboard](image.png)
 
 ## Features
 
