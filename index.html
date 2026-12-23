@@ -3,528 +3,201 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aeros - Weather & Air Quality</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <title>Aeros — Weather &amp; Air Quality</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #f1f5f9;
-      color: #0f172a;
-    }
-    .aqi-bar {
-      background: linear-gradient(90deg, #16a34a 0%, #eab308 25%, #f97316 50%, #dc2626 75%, #7e22ce 100%);
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="min-h-screen antialiased">
-  <div class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Aeros</h1>
-        <p class="text-sm text-slate-500">Live weather forecast and air quality index</p>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h1>Aeros</h1>
+          <span>Weather &amp; Air Quality</span>
+        </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <form id="searchForm" class="flex items-center gap-2 flex-1 sm:flex-initial">
-          <input
-            id="cityInput"
-            type="text"
-            placeholder="Search city (e.g. Delhi, Mumbai)"
-            class="w-full sm:w-60 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
-            required
-          />
-          <button
-            type="submit"
-            class="px-4 py-2 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition"
-          >
-            Search
-          </button>
-        </form>
-        <button
-          id="geoBtn"
-          type="button"
-          class="px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition"
-          title="Use current location"
-        >
-          My Location
+      <div class="toolbar">
+        <button class="btn" id="gpsBtn" type="button" title="Use your current location">
+          <span>📍</span> My Location
         </button>
-        <button
-          id="unitBtn"
-          type="button"
-          class="px-3 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition"
-        >
-          °C
+        <button class="btn" id="compareToggle" type="button">
+          <span>⚖️</span> Compare
+        </button>
+        <button class="btn" id="unitToggle" type="button" title="Switch temperature unit">
+          °C / °F
+        </button>
+        <button class="btn" id="themeToggle" type="button" title="Toggle dark mode">
+          🌙 Dark
         </button>
       </div>
     </header>
 
-    <div class="flex flex-wrap items-center gap-2 mb-5">
-      <span class="text-xs font-medium uppercase tracking-wide text-slate-500 mr-1">Quick picks:</span>
-      <div id="quickChips" class="flex flex-wrap gap-2"></div>
+    <form class="search-row" id="searchForm">
+      <div class="search-box">
+        <input id="cityInput" type="text" placeholder="Search any city (e.g., Haldwani, Tokyo, London)..." autocomplete="off" />
+        <button class="btn primary" type="submit">Search</button>
+      </div>
+    </form>
+
+    <div class="chips" id="quickChips"></div>
+
+    <div class="status-banner" id="statusBanner">
+      <span id="statusText"></span>
+      <button class="btn" id="dismissBanner" type="button" style="padding: 4px 10px; font-size: 12px;">Dismiss</button>
     </div>
 
-    <div id="statusBanner" class="hidden mb-5 px-4 py-3 text-sm rounded-xl border"></div>
+    <!-- Compare Two Cities Panel -->
+    <section class="card compare-panel" id="comparePanel">
+      <div class="card-head">
+        <div class="card-title">Compare Two Cities</div>
+        <button class="btn" id="closeCompare" type="button" style="padding: 4px 10px; font-size: 12px;">Close</button>
+      </div>
+      <form class="compare-controls" id="compareForm">
+        <input id="compareInput" type="text" placeholder="Enter a second city to compare (e.g., New Delhi, Bengaluru)..." autocomplete="off" />
+        <button class="btn primary" type="submit">Compare City</button>
+      </form>
+      <div id="compareBody" style="font-size: 13px; color: var(--muted);">
+        Search a second city above to see weather and air quality side by side.
+      </div>
+    </section>
 
-    <main id="dashboard" class="space-y-5">
-      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p id="placeMeta" class="text-xs font-medium uppercase tracking-wider text-slate-400">Loading...</p>
-              <h2 id="placeName" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">--</h2>
-              <p id="conditionText" class="text-sm text-slate-600 mt-1">--</p>
-            </div>
-            <div class="text-right">
-              <div class="flex items-center justify-end gap-2">
-                <span id="weatherIcon" class="text-4xl" aria-hidden="true">⛅</span>
-                <span id="tempNow" class="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900">--</span>
-              </div>
-              <p id="feelsLike" class="text-xs text-slate-500 mt-1">Feels like --</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-100">
-            <div class="bg-slate-50 rounded-xl p-3">
-              <div class="text-xs text-slate-500">Humidity</div>
-              <div id="humidityVal" class="text-lg font-semibold text-slate-900 mt-0.5">--</div>
-            </div>
-            <div class="bg-slate-50 rounded-xl p-3">
-              <div class="text-xs text-slate-500">Wind</div>
-              <div id="windVal" class="text-lg font-semibold text-slate-900 mt-0.5">--</div>
-            </div>
-            <div class="bg-slate-50 rounded-xl p-3">
-              <div class="text-xs text-slate-500">Pressure</div>
-              <div id="pressureVal" class="text-lg font-semibold text-slate-900 mt-0.5">--</div>
-            </div>
-            <div class="bg-slate-50 rounded-xl p-3">
-              <div class="text-xs text-slate-500">Rain Chance</div>
-              <div id="rainVal" class="text-lg font-semibold text-slate-900 mt-0.5">--</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+    <!-- Primary Weather + AQI Grid -->
+    <section class="grid">
+      <div class="card">
+        <div class="hero-top">
           <div>
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Air Quality (US AQI)</h3>
-              <span id="aqiBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700">--</span>
-            </div>
-            <div class="flex items-baseline gap-2 mt-3">
-              <span id="aqiScore" class="text-4xl font-bold text-slate-900">--</span>
-              <span class="text-xs text-slate-500">/ 500</span>
-            </div>
-            <div class="relative mt-3 mb-2">
-              <div class="h-2.5 rounded-full aqi-bar"></div>
-              <div id="aqiMarker" class="w-3.5 h-3.5 bg-white border-2 border-slate-900 rounded-full absolute -top-0.5 transition-all" style="left: 0%;"></div>
-            </div>
-            <p id="aqiAdvice" class="text-xs text-slate-600 mt-3 leading-relaxed">Checking local air quality...</p>
+            <div class="city-name" id="cityName">Loading...</div>
+            <div class="city-meta" id="cityMeta">Fetching live data</div>
           </div>
+          <div class="city-meta" id="updatedAt"></div>
+        </div>
 
-          <div class="grid grid-cols-2 gap-2.5 mt-4 pt-4 border-t border-slate-100 text-xs">
-            <div class="flex justify-between bg-slate-50 px-2.5 py-2 rounded-lg">
-              <span class="text-slate-500">PM2.5</span>
-              <strong id="pm25Val" class="text-slate-900">--</strong>
-            </div>
-            <div class="flex justify-between bg-slate-50 px-2.5 py-2 rounded-lg">
-              <span class="text-slate-500">PM10</span>
-              <strong id="pm10Val" class="text-slate-900">--</strong>
-            </div>
-            <div class="flex justify-between bg-slate-50 px-2.5 py-2 rounded-lg">
-              <span class="text-slate-500">NO₂</span>
-              <strong id="no2Val" class="text-slate-900">--</strong>
-            </div>
-            <div class="flex justify-between bg-slate-50 px-2.5 py-2 rounded-lg">
-              <span class="text-slate-500">Ozone</span>
-              <strong id="o3Val" class="text-slate-900">--</strong>
-            </div>
+        <div class="temp-wrap">
+          <div class="weather-icon" id="weatherIcon">⛅</div>
+          <div>
+            <div class="temp-main" id="tempMain">--°</div>
+            <div class="condition-text" id="conditionText">--</div>
+            <div class="feels-text" id="feelsText">Feels like --°</div>
           </div>
         </div>
-      </section>
 
-      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-base font-semibold text-slate-900">Next 12 Hours</h3>
-          <span id="updatedAt" class="text-xs text-slate-400"></span>
+        <div class="metrics">
+          <div class="metric">
+            <div class="label">Humidity</div>
+            <div class="val" id="humidityVal">--%</div>
+          </div>
+          <div class="metric">
+            <div class="label">Wind</div>
+            <div class="val" id="windVal">-- km/h</div>
+          </div>
+          <div class="metric">
+            <div class="label">Rain Chance</div>
+            <div class="val" id="rainVal">--%</div>
+          </div>
+          <div class="metric">
+            <div class="label">Pressure</div>
+            <div class="val" id="pressureVal">-- hPa</div>
+          </div>
         </div>
-        <div id="hourlyChart" class="w-full overflow-x-auto"></div>
-      </section>
+      </div>
 
-      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-        <h3 class="text-base font-semibold text-slate-900 mb-4">5-Day Forecast</h3>
-        <div id="forecastGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
-      </section>
-    </main>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">US Air Quality Index</div>
+          <span style="font-size: 12px; color: var(--muted);">Live Pollutants</span>
+        </div>
 
-    <footer class="mt-8 text-center text-xs text-slate-400">
-      Data from Open-Meteo Weather &amp; Air Quality APIs
+        <div class="aqi-top">
+          <div class="aqi-ring">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface-soft)" stroke-width="9"></circle>
+              <circle id="aqiArc" cx="50" cy="50" r="42" fill="none" stroke="var(--good)" stroke-width="9" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"></circle>
+            </svg>
+            <div class="aqi-center">
+              <div class="aqi-num" id="aqiNum">--</div>
+              <div class="aqi-sub">US AQI</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="aqi-badge" id="aqiBadge" style="background: var(--good);">--</div>
+            <div class="aqi-desc" id="aqiDesc">Waiting for air quality reading...</div>
+          </div>
+        </div>
+
+        <div class="pollutants">
+          <div class="pollutant"><span>PM2.5</span><strong id="pm25Val">--</strong></div>
+          <div class="pollutant"><span>PM10</span><strong id="pm10Val">--</strong></div>
+          <div class="pollutant"><span>NO₂</span><strong id="no2Val">--</strong></div>
+          <div class="pollutant"><span>Ozone (O₃)</span><strong id="o3Val">--</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UV + Sunrise/Sunset & Smart Health/Daily Tips -->
+    <section class="mid-grid">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Sun &amp; UV Index</div>
+          <span id="daylightLabel" style="font-size: 12px; color: var(--muted);">--</span>
+        </div>
+
+        <div class="sun-row">
+          <div>🌅 Sunrise: <strong id="sunriseVal">--:--</strong></div>
+          <div>🌇 Sunset: <strong id="sunsetVal">--:--</strong></div>
+        </div>
+
+        <div class="sun-bar-track">
+          <div class="sun-bar-fill" id="sunProgress" style="width: 50%;"></div>
+        </div>
+
+        <div class="uv-box">
+          <div>
+            <div style="font-size: 12px; color: var(--muted);">Current / Peak UV</div>
+            <div style="font-size: 18px; font-weight: 700;" id="uvVal">-- / --</div>
+          </div>
+          <span class="uv-pill" id="uvBadge" style="background: var(--good);">Low</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Health &amp; Daily Advice</div>
+          <span style="font-size: 12px; color: var(--muted);">Based on live conditions</span>
+        </div>
+        <div class="tips-list" id="tipsList"></div>
+      </div>
+    </section>
+
+    <!-- 12-Hour Temperature Chart -->
+    <section class="card" style="margin-bottom: 16px;">
+      <div class="card-head">
+        <div class="card-title">Next 12 Hours</div>
+        <span style="font-size: 12px; color: var(--muted);">Temperature &amp; Rain Probability</span>
+      </div>
+      <div class="hourly-wrap">
+        <svg class="hourly-svg" id="hourlySvg" viewBox="0 0 720 190" preserveAspectRatio="none"></svg>
+      </div>
+    </section>
+
+    <!-- 5-Day Forecast -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">5-Day Forecast</div>
+        <span style="font-size: 12px; color: var(--muted);">High / Low</span>
+      </div>
+      <div class="forecast-grid" id="forecastGrid"></div>
+    </section>
+
+    <footer>
+      Aeros · Powered by Open-Meteo Weather &amp; Air Quality APIs
     </footer>
   </div>
 
-  <script>
-    const $ = (id) => document.getElementById(id);
-
-    const defaultCities = ["Dehradun", "New Delhi", "Mumbai", "Bengaluru", "London"];
-    const RECENT_KEY = "aeros_recent_v1";
-    const UNIT_KEY = "aeros_unit_v1";
-
-    const weatherCodes = {
-      0: ["Clear sky", "☀️"], 1: ["Mostly clear", "🌤️"], 2: ["Partly cloudy", "⛅"], 3: ["Overcast", "☁️"],
-      45: ["Fog", "🌫️"], 48: ["Depositing fog", "🌫️"],
-      51: ["Light drizzle", "🌦️"], 53: ["Drizzle", "🌦️"], 55: ["Heavy drizzle", "🌧️"],
-      61: ["Light rain", "🌦️"], 63: ["Moderate rain", "🌧️"], 65: ["Heavy rain", "🌧️"],
-      71: ["Light snow", "🌨️"], 73: ["Snow", "❄️"], 75: ["Heavy snow", "❄️"],
-      80: ["Rain showers", "🌦️"], 81: ["Heavy showers", "🌧️"], 82: ["Violent showers", "⛈️"],
-      95: ["Thunderstorm", "⛈️"], 96: ["Thunderstorm & hail", "⛈️"], 99: ["Severe storm", "⛈️"],
-    };
-
-    const sampleCities = {
-      dehradun: { region: "Uttarakhand, India", temp: 19, feels: 18, hum: 58, wind: 8, press: 1016, code: 1, aqi: 72, pm25: 22.4, pm10: 41.0, no2: 14.2, o3: 48.5 },
-      "new delhi": { region: "Delhi, India", temp: 21, feels: 20, hum: 52, wind: 11, press: 1015, code: 45, aqi: 184, pm25: 118.5, pm10: 192.0, no2: 46.1, o3: 39.2 },
-      mumbai: { region: "Maharashtra, India", temp: 29, feels: 31, hum: 66, wind: 15, press: 1012, code: 2, aqi: 112, pm25: 40.2, pm10: 78.4, no2: 28.5, o3: 54.0 },
-      bengaluru: { region: "Karnataka, India", temp: 24, feels: 24, hum: 61, wind: 12, press: 1014, code: 2, aqi: 54, pm25: 13.8, pm10: 29.1, no2: 16.4, o3: 44.3 },
-      london: { region: "United Kingdom", temp: 9, feels: 7, hum: 79, wind: 18, press: 1009, code: 61, aqi: 28, pm25: 6.4, pm10: 12.2, no2: 19.0, o3: 51.2 },
-    };
-
-    let unit = getSaved(UNIT_KEY, "C");
-    let recent = getSaved(RECENT_KEY, defaultCities);
-    let currentData = null;
-
-    function getSaved(key, fallback) {
-      try {
-        const val = localStorage.getItem(key);
-        return val ? JSON.parse(val) : fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function saveLocal(key, val) {
-      try {
-        localStorage.setItem(key, JSON.stringify(val));
-      } catch {}
-    }
-
-    function tempText(c) {
-      if (c == null || Number.isNaN(c)) return "--";
-      const val = unit === "F" ? (c * 9) / 5 + 32 : c;
-      return `${Math.round(val)}°${unit}`;
-    }
-
-    function showBanner(msg, kind = "info") {
-      const box = $("statusBanner");
-      if (!msg) {
-        box.classList.add("hidden");
-        return;
-      }
-      const colors = {
-        info: "bg-sky-50 border-sky-200 text-sky-800",
-        warn: "bg-amber-50 border-amber-200 text-amber-800",
-        error: "bg-rose-50 border-rose-200 text-rose-800",
-      };
-      box.className = `mb-5 px-4 py-3 text-sm rounded-xl border ${colors[kind] || colors.info}`;
-      box.textContent = msg;
-    }
-
-    function aqiInfo(aqi) {
-      if (aqi == null) return { label: "N/A", cls: "bg-slate-100 text-slate-700", advice: "Air quality data is unavailable for this location." };
-      if (aqi <= 50) return { label: "Good", cls: "bg-emerald-100 text-emerald-800", advice: "Air is clean. Great conditions for outdoor activities." };
-      if (aqi <= 100) return { label: "Moderate", cls: "bg-amber-100 text-amber-800", advice: "Acceptable air quality. Sensitive groups should limit long outdoor exertion." };
-      if (aqi <= 150) return { label: "Sensitive", cls: "bg-orange-100 text-orange-800", advice: "Unhealthy for sensitive groups. Consider cutting back heavy outdoor workouts." };
-      if (aqi <= 200) return { label: "Unhealthy", cls: "bg-rose-100 text-rose-800", advice: "Everyone may feel effects. Keep windows closed and avoid strenuous outdoor activity." };
-      if (aqi <= 300) return { label: "Very Unhealthy", cls: "bg-purple-100 text-purple-800", advice: "Health alert. Stay indoors and use an air purifier or N95 mask if stepping out." };
-      return { label: "Hazardous", cls: "bg-red-200 text-red-900", advice: "Emergency conditions. Avoid all outdoor exposure." };
-    }
-
-    function makeSampleData(city) {
-      const p = sampleCities[city.trim().toLowerCase()] || sampleCities.dehradun;
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, "0");
-
-      const hTime = [], hTemp = [], hRain = [];
-      for (let i = 0; i < 12; i++) {
-        const dt = new Date(now.getTime() + i * 3600000);
-        hTime.push(`${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:00`);
-        hTemp.push(Math.round((p.temp + Math.sin((i / 11) * Math.PI) * 3 - 1) * 10) / 10);
-        hRain.push(p.code >= 60 ? 55 : 10 + (i % 3) * 5);
-      }
-
-      const dTime = [], dMax = [], dMin = [], dCode = [], dRain = [];
-      for (let d = 0; d < 5; d++) {
-        const dt = new Date(now.getTime() + d * 86400000);
-        dTime.push(`${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`);
-        dMax.push(p.temp + 3 + (d % 2));
-        dMin.push(p.temp - 5 - (d % 2));
-        dCode.push(d === 2 ? 2 : p.code);
-        dRain.push(p.code >= 60 ? 60 : 15 + d * 5);
-      }
-
-      return {
-        place: { name: city, region: p.region, lat: 0, lon: 0 },
-        weather: {
-          current: {
-            time: hTime[0],
-            temperature_2m: p.temp,
-            apparent_temperature: p.feels,
-            relative_humidity_2m: p.hum,
-            wind_speed_10m: p.wind,
-            surface_pressure: p.press,
-            weather_code: p.code,
-          },
-          hourly: { time: hTime, temperature_2m: hTemp, precipitation_probability: hRain },
-          daily: { time: dTime, weather_code: dCode, temperature_2m_max: dMax, temperature_2m_min: dMin, precipitation_probability_max: dRain },
-        },
-        air: {
-          current: { us_aqi: p.aqi, pm2_5: p.pm25, pm10: p.pm10, nitrogen_dioxide: p.no2, ozone: p.o3 },
-        },
-        fetchedAt: now,
-      };
-    }
-
-    function renderChips() {
-      const wrap = $("quickChips");
-      wrap.innerHTML = "";
-      recent.slice(0, 6).forEach((city) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "px-3 py-1 text-xs font-medium bg-white border border-slate-200 hover:border-sky-400 hover:text-sky-700 rounded-full transition";
-        btn.textContent = city;
-        btn.addEventListener("click", () => loadCity(city));
-        wrap.appendChild(btn);
-      });
-    }
-
-    function pushRecent(city) {
-      const name = city.trim();
-      if (!name) return;
-      recent = [name, ...recent.filter((c) => c.toLowerCase() !== name.toLowerCase())].slice(0, 6);
-      saveLocal(RECENT_KEY, recent);
-      renderChips();
-    }
-
-    async function findCity(name) {
-      const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json`);
-      if (!res.ok) throw new Error("Could not reach geocoding service.");
-      const data = await res.json();
-      if (!data.results || !data.results.length) {
-        const err = new Error(`No city found matching "${name}".`);
-        err.notFound = true;
-        throw err;
-      }
-      const hit = data.results[0];
-      return {
-        name: hit.name,
-        region: [hit.admin1, hit.country].filter(Boolean).join(", "),
-        lat: hit.latitude,
-        lon: hit.longitude,
-      };
-    }
-
-    async function getForecastAndAqi(place) {
-      const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,surface_pressure&hourly=temperature_2m,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
-      const aUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.lat}&longitude=${place.lon}&current=us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone&timezone=auto`;
-
-      const [wRes, aRes] = await Promise.all([fetch(wUrl), fetch(aUrl)]);
-      if (!wRes.ok) throw new Error("Failed to load weather forecast.");
-
-      return {
-        place,
-        weather: await wRes.json(),
-        air: aRes.ok ? await aRes.json() : null,
-        fetchedAt: new Date(),
-      };
-    }
-
-    function drawHourly(weather) {
-      const box = $("hourlyChart");
-      const times = weather.hourly?.time || [];
-      const temps = weather.hourly?.temperature_2m || [];
-      const rains = weather.hourly?.precipitation_probability || [];
-
-      let start = times.findIndex((t) => t >= (weather.current?.time || ""));
-      if (start < 0) start = 0;
-
-      const items = [];
-      for (let i = start; i < Math.min(start + 12, times.length); i++) {
-        items.push({ label: times[i].slice(11, 16), temp: temps[i], rain: rains[i] ?? 0 });
-      }
-      if (!items.length) {
-        box.innerHTML = `<p class="text-sm text-slate-400">Hourly data unavailable.</p>`;
-        return;
-      }
-
-      const vals = items.map((x) => x.temp);
-      const minT = Math.min(...vals);
-      const span = Math.max(Math.max(...vals) - minT, 2);
-
-      const w = 720, h = 150, padX = 28, padTop = 26, padBot = 34;
-      const step = (w - padX * 2) / Math.max(items.length - 1, 1);
-
-      const pts = items.map((item, i) => ({
-        ...item,
-        x: padX + i * step,
-        y: h - padBot - ((item.temp - minT) / span) * (h - padTop - padBot),
-      }));
-
-      const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-      const area = `${line} L${pts[pts.length - 1].x.toFixed(1)},${h - padBot} L${pts[0].x.toFixed(1)},${h - padBot} Z`;
-
-      const dots = pts.map((p) => `
-        <g>
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#0284c7" stroke="#fff" stroke-width="2"></circle>
-          <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">${tempText(p.temp)}</text>
-          <text x="${p.x.toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="10" fill="#64748b">${p.label}</text>
-          <text x="${p.x.toFixed(1)}" y="${h - 2}" text-anchor="middle" font-size="9" fill="#0284c7">${p.rain}%</text>
-        </g>`).join("");
-
-      box.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" class="w-full min-w-[540px] h-40">
-          <defs>
-            <linearGradient id="tempGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#0284c7" stop-opacity="0.22"></stop>
-              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.01"></stop>
-            </linearGradient>
-          </defs>
-          <path d="${area}" fill="url(#tempGrad)"></path>
-          <path d="${line}" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round"></path>
-          ${dots}
-        </svg>`;
-    }
-
-    function drawForecast(weather) {
-      const grid = $("forecastGrid");
-      const d = weather.daily;
-      if (!d || !d.time) {
-        grid.innerHTML = "";
-        return;
-      }
-      grid.innerHTML = d.time.map((day, i) => {
-        const dt = new Date(day + "T00:00:00");
-        const title = i === 0 ? "Today" : dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-        const [label, icon] = weatherCodes[d.weather_code[i]] || ["Fair", "⛅"];
-        const rain = d.precipitation_probability_max?.[i] ?? 0;
-        return `
-          <div class="bg-slate-50 border border-slate-100 rounded-xl p-3.5 text-center">
-            <div class="text-xs font-semibold text-slate-600">${title}</div>
-            <div class="text-2xl my-2">${icon}</div>
-            <div class="text-xs text-slate-500 truncate">${label}</div>
-            <div class="mt-2 text-sm font-semibold text-slate-900">
-              ${tempText(d.temperature_2m_max[i])}
-              <span class="text-slate-400 font-normal ml-1">${tempText(d.temperature_2m_min[i])}</span>
-            </div>
-            <div class="text-xs text-sky-600 mt-1">Rain: ${rain}%</div>
-          </div>`;
-      }).join("");
-    }
-
-    function showWeather() {
-      if (!currentData) return;
-
-      const { place, weather, air, fetchedAt } = currentData;
-      const cur = weather.current || {};
-      const [desc, icon] = weatherCodes[cur.weather_code] || ["Clear", "⛅"];
-
-      $("placeName").textContent = place.name;
-      $("placeMeta").textContent = place.region || `${place.lat.toFixed(2)}, ${place.lon.toFixed(2)}`;
-      $("conditionText").textContent = desc;
-      $("weatherIcon").textContent = icon;
-      $("tempNow").textContent = tempText(cur.temperature_2m);
-      $("feelsLike").textContent = `Feels like ${tempText(cur.apparent_temperature)}`;
-
-      $("humidityVal").textContent = cur.relative_humidity_2m != null ? `${cur.relative_humidity_2m}%` : "--";
-      $("windVal").textContent = cur.wind_speed_10m != null ? `${Math.round(cur.wind_speed_10m)} km/h` : "--";
-      $("pressureVal").textContent = cur.surface_pressure != null ? `${Math.round(cur.surface_pressure)} hPa` : "--";
-      const rain = weather.daily?.precipitation_probability_max?.[0];
-      $("rainVal").textContent = rain != null ? `${rain}%` : "--";
-
-      const aq = air?.current || {};
-      const aqi = aq.us_aqi;
-      const info = aqiInfo(aqi);
-      $("aqiScore").textContent = aqi != null ? Math.round(aqi) : "--";
-      $("aqiBadge").textContent = info.label;
-      $("aqiBadge").className = `px-2.5 py-0.5 text-xs font-semibold rounded-full ${info.cls}`;
-      $("aqiAdvice").textContent = info.advice;
-      $("aqiMarker").style.left = `${aqi != null ? Math.min(Math.max((aqi / 300) * 100, 0), 96) : 0}%`;
-
-      const ug = (v) => (v != null ? `${v.toFixed(1)} µg/m³` : "--");
-      $("pm25Val").textContent = ug(aq.pm2_5);
-      $("pm10Val").textContent = ug(aq.pm10);
-      $("no2Val").textContent = ug(aq.nitrogen_dioxide);
-      $("o3Val").textContent = ug(aq.ozone);
-
-      $("updatedAt").textContent = `Updated ${fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      drawHourly(weather);
-      drawForecast(weather);
-    }
-
-    async function loadCity(city) {
-      showBanner(`Loading weather for ${city}...`, "info");
-      try {
-        const place = await findCity(city);
-        currentData = await getForecastAndAqi(place);
-        pushRecent(place.name);
-        showBanner("");
-        showWeather();
-      } catch (err) {
-        if (err.notFound) {
-          showBanner(err.message, "error");
-          return;
-        }
-        currentData = makeSampleData(city);
-        showBanner("Live API unreachable right now - showing sample preview data. Open in a browser with internet for live readings.", "warn");
-        showWeather();
-      }
-    }
-
-    $("searchForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const q = $("cityInput").value.trim();
-      if (q) {
-        loadCity(q);
-        $("cityInput").value = "";
-      }
-    });
-
-    $("unitBtn").addEventListener("click", () => {
-      unit = unit === "C" ? "F" : "C";
-      saveLocal(UNIT_KEY, unit);
-      $("unitBtn").textContent = `°${unit}`;
-      showWeather();
-    });
-
-    $("geoBtn").addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        showBanner("Geolocation is not supported in this browser.", "error");
-        return;
-      }
-      showBanner("Getting your location...", "info");
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          try {
-            const place = {
-              name: "Your Location",
-              region: `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}`,
-              lat: pos.coords.latitude,
-              lon: pos.coords.longitude,
-            };
-            currentData = await getForecastAndAqi(place);
-            showBanner("");
-            showWeather();
-          } catch {
-            currentData = makeSampleData("Dehradun");
-            showBanner("Live API unreachable - showing sample preview data.", "warn");
-            showWeather();
-          }
-        },
-        () => showBanner("Location access was denied. Try searching for a city instead.", "error")
-      );
-    });
-
-    $("unitBtn").textContent = `°${unit}`;
-    renderChips();
-    loadCity(recent[0] || "Dehradun");
-  </script>
+  <script src="app.js" defer></script>
 </body>
 </html>
